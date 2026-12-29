@@ -2,6 +2,7 @@ import { MongoClient } from 'mongodb';
 import { createClient } from 'redis';
 import { createApp } from './app.js';
 import { readConfig } from './config.js';
+import { prepareUsers } from './users.js';
 
 let config;
 try {
@@ -18,7 +19,9 @@ redis.on('error', (err) => console.error('Redis: ', err.message));
 await redis.connect();
 console.log('connected to MongoDB and Redis');
 
-const server = createApp({db: mongo.db('horizon'), redis}).listen(config.port, (err) => {
+const db = mongo.db('horizon');
+await prepareUsers(db);
+const server = createApp({ db, redis }).listen(config.port, (err) => {
   if (err) throw err;
   console.log(`user-service listening on ${config.port}`);
 });

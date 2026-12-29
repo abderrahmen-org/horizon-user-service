@@ -4,45 +4,23 @@ import bcrypt from 'bcrypt';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { prepareUsers } from '../src/users.js';
+import { lina, fakeDb } from './fake-db.js';
 
-const lina = {
-  email: 'lina@horizon.tn',
-  password: 'password',
-  name: 'Lina Haddad',
-  role: 'student',
-  major: 'Computer science',
-};
 
-// Stands in for MongoDB: keeps the people in a list, and refuses a second one with the same email.
-function fakeDb() {
-  const users = [];
-  const collection = {
-    async insertOne(user) {
-      if (users.some((other) => other.email === user.email)) {
-        throw Object.assign(new Error('duplicate key'), { code: 11000 });
-      }
-      users.push(user);
-      return { insertedId: `id-${users.length}` };
-    },
-  };
-  return { users, collection: () => collection };
-}
 
-const register = (db, data) => request(createApp({ db, redis: {} })).post('/api/auth/register').send(data);
+const register = (db, data) => request(createApp({ db, redis: {}, jwtSecret: 'test' })).post('/api/auth/register').send(data);
 
 test('creates an account and answers with my profile', async () => {
   const res = await register(fakeDb(), lina).expect(201);
-  assert.deepEqual(res.body, {
-    user: {
-      id: 'id-1',
-      name: 'Lina Haddad',
-      role: 'student',
-      major: 'Computer science',
-      bio: '',
-      connectionCount: 0,
-      email: 'lina@horizon.tn',
-      connections: [],
-    },
+  assert.deepEqual(res.body.user, {
+    id: 'id-1',
+    name: 'Lina Haddad',
+    role: 'student',
+    major: 'Computer science',
+    bio: '',
+    connectionCount: 0,
+    email: 'lina@horizon.tn',
+    connections: [],
   });
 });
 

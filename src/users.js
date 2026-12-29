@@ -25,6 +25,17 @@ export async function createUser(db, { password, ...person }) {
     }
 }
 
+// Compared when nobody has the email, so that a wrong email takes as long as a wrong password.
+const nobodyHash = bcrypt.hash('nobody', 10);
+
+// Finds the person with this email and password. Answers null when one of them is wrong.
+export async function findByPassword(db, { email, password } = {}) {
+  if (typeof email !== 'string' || typeof password !== 'string') return null;
+  const user = await db.collection('users').findOne({ email: email.trim().toLowerCase() });
+  const matches = await bcrypt.compare(password, user ? user.passwordHash : await nobodyHash);
+  return user && matches ? user : null;
+}
+
 // My own profile, as API.md describes it. It names every field, so the password hash can't slip it 
 export function toMe(user) {
     const field = ROLE_FIELDS[user.role];

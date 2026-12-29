@@ -1,11 +1,15 @@
 import express from 'express';
 import { checkSignUp } from './sign-up.js';
-import { createUser, toMe } from './users.js';
+import { createToken } from './tokens.js';
+import { createUser, findByPassword, toMe } from './users.js';
 
 // Builds the HTTP app. server.js starts it with the real connections, and the tests pass in stand-ins.
-export function createApp({ db, redis }) {
+export function createApp({ db, redis, jwtSecret }) {
   const app = express();
   app.use(express.json());
+
+   // Signing up and signing in both answer with this.
+  const session = (user) => ({ token: createToken(user, jwtSecret), user: toMe(user) });
 
   app.get('/health', (req, res) => res.json({ status: 'ok' }));
 
@@ -16,9 +20,16 @@ export function createApp({ db, redis }) {
     const user = await createUser(db, person);
     if (!user) return res.status(409).json({ error: 'Email is already used' });
 
-    res.status(201).json({ user: toMe(user) });
+    res.status(201).json(session(user));
   });
 
+  app.post('/api/auth/login', async (req, res) => {
+    const user = await findByPassword(db, req.body);
+    if (!user) return res.status(401).json({ error: 'Wrong email or password' });
+
+    res.json(session(user));
+  });
+  
   // Express sends every error here. The details go to our logs, never to the person.
   app.use((err, req, res, next) => {
     if (err.status < 500) return res.status(400).json({ error: 'The request is not valid' });

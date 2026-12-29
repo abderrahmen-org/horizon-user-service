@@ -1,3 +1,5 @@
+import { MongoClient } from 'mongodb';
+import { createClient } from 'redis';
 import { createApp } from './app.js';
 import { readConfig } from './config.js';
 
@@ -8,10 +10,24 @@ try {
   console.error(err.message);
   process.exit(1);
 }
+// Connect before listening, so the service never takes a request that it can't answer 
+const mongo = await new MongoClient(config.mongoUrl).connect();
+const redis = createClient({url: config.redisUrl });
+// Without this listener, losing redis for a moment would stop the service. 
+redis.on('error', (err) => console.error('Redis: ', err.message));
+await redis.connect();
+console.log('connected to MongoDB and Redis');
 
-const server = createApp().listen(config.port, (err) => {
+const server = createApp({db: mongo.db('horizon'), redis}).listen(config.port, (err) => {
   if (err) throw err;
   console.log(`user-service listening on ${config.port}`);
 });
 // Docker and Kubernetes send SIGTERM before they stop a container: finish the open requests first.
-process.on('SIGTERM', () => server.close(() => process.exit(0)));
+process.on('SIGTERM', () => {
+  server.close(async () => {
+    await mongo.close();
+    await redis.close();
+    console.log('connection closed');
+    process.exit(0);
+  });
+});

@@ -1,6 +1,6 @@
 import express from 'express';
 import { checkSignUp } from './sign-up.js';
-import { createToken } from './tokens.js';
+import { createToken, requireToken } from './tokens.js';
 import { createUser, findByPassword, toMe } from './users.js';
 
 // Builds the HTTP app. server.js starts it with the real connections, and the tests pass in stand-ins.
@@ -30,6 +30,9 @@ export function createApp({ db, redis, jwtSecret }) {
     res.json(session(user));
   });
   
+  // Every route about people needs a token.
+  app.use('/api/users', requireToken(jwtSecret));
+
   // Express sends every error here. The details go to our logs, never to the person.
   app.use((err, req, res, next) => {
     if (err.status < 500) return res.status(400).json({ error: 'The request is not valid' });

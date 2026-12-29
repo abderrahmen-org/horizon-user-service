@@ -21,7 +21,7 @@ console.log('connected to MongoDB and Redis');
 
 const db = mongo.db('horizon');
 await prepareUsers(db);
-const server = createApp({ db, redis }).listen(config.port, (err) => {
+const server = createApp({ db, redis, jwtSecret: config.jwtSecret }).listen(config.port, (err) => {
   if (err) throw err;
   console.log(`user-service listening on ${config.port}`);
 });

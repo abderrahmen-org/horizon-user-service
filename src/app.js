@@ -3,7 +3,7 @@ import { checkSignUp } from './sign-up.js';
 import { createToken, requireToken, revokeToken } from './tokens.js';
 import { createUser, findById, findByPassword, toMe, updateUser } from './users.js';
 import { checkChanges } from './profile.js';
-import { forgetPerson, getPerson } from './people.js';
+import { forgetPerson, getPerson, searchPeople } from './people.js';
 
 // Builds the HTTP app. server.js starts it with the real connections, and the tests pass in stand-ins.
 export function createApp({ db, redis, jwtSecret }) {
@@ -57,6 +57,10 @@ export function createApp({ db, redis, jwtSecret }) {
     await forgetPerson(redis, req.token.sub);
     sendMe(res, user);
   });
+
+  app.get('/api/users/search', async (req,res) => {
+    res.json(await searchPeople(db, req.query.q, req.token.sub));
+  })
 
   //Keep this below the other /api/users routes 
   app.get('/api/users/:id', async (req, res) => {

@@ -11,9 +11,10 @@ import { lina, fakeDb } from './fake-db.js';
 const register = (db, data) => request(createApp({ db, redis: {}, jwtSecret: 'test' })).post('/api/auth/register').send(data);
 
 test('creates an account and answers with my profile', async () => {
-  const res = await register(fakeDb(), lina).expect(201);
+  const db = fakeDb();
+  const res = await register(db, lina).expect(201);
   assert.deepEqual(res.body.user, {
-    id: 'id-1',
+    id: String(db.users[0]._id),
     name: 'Lina Haddad',
     role: 'student',
     major: 'Computer science',

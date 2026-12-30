@@ -1,7 +1,8 @@
 import express from 'express';
 import { checkSignUp } from './sign-up.js';
 import { createToken, requireToken, revokeToken } from './tokens.js';
-import { createUser, findByPassword, toMe } from './users.js';
+import { createUser, findById, findByPassword, toMe, updateUser } from './users.js';
+import { checkChanges } from './profile.js';
 
 // Builds the HTTP app. server.js starts it with the real connections, and the tests pass in stand-ins.
 export function createApp({ db, redis, jwtSecret }) {
@@ -39,6 +40,20 @@ export function createApp({ db, redis, jwtSecret }) {
 
   // Every route about people needs a token.
   app.use('/api/users', signedIn);
+
+  // The token can be valid while the account is gone, for example after the database was emptied.
+  const sendMe = (res, user) => (user ? res.json(toMe(user)) : res.status(401).json({ error: 'Sign in to continue' }));
+
+  app.get('/api/users/me', async (req, res) => {
+    sendMe(res, await findById(db, req.token.sub));
+  });
+
+  app.patch('/api/users/me', async (req, res) => {
+    const { error, changes } = checkChanges(req.token.role, req.body);
+    if (error) return res.status(400).json({ error });
+
+    sendMe(res, await updateUser(db, req.token.sub, changes));
+  });
 
   // Express sends every error here. The details go to our logs, never to the person.
   app.use((err, req, res, next) => {

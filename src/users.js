@@ -37,8 +37,9 @@ export async function findByPassword(db, { email, password } = {}) {
   return user && matches ? user : null;
 }
 
-// Finds a person by id. Answers null when there is nobody.
-export function findById(db, id) {
+// Finds a person by id. Answers null when there is nobody, also when the id can't be one of ours.
+export async function findById(db, id) {
+  if (!/^[0-9a-f]{24}$/.test(id)) return null;
   return db.collection('users').findOne({ _id: new ObjectId(id) });
 }
 
@@ -47,17 +48,20 @@ export function updateUser(db, id, changes) {
   return db.collection('users').findOneAndUpdate({ _id: new ObjectId(id) }, { $set: changes }, { returnDocument: 'after' });
 }
 
-// My own profile, as API.md describes it. It names every field, so the password hash can't slip it 
+// What everyone who is signed in can see of a person. It names every field, so nothing private can slip in.
+export function toPerson(user) {
+  const field = ROLE_FIELDS[user.role];
+  return {
+    id: String(user._id),
+    name: user.name,
+    role: user.role,
+    [field]: user[field],
+    bio: user.bio,
+    connectionCount: user.connections.length,
+  };
+}
+
+// My own profile: the same, plus what only I can see.
 export function toMe(user) {
-    const field = ROLE_FIELDS[user.role];
-    return {
-        id: String(user._id),
-        name: user.name,
-        role: user.role,
-        [field]: user[field],
-        bio: user.bio,
-        connectionCount: user.connections.length,
-        email: user.email,
-        connections: user.connections.map(String),
-    };
+  return { ...toPerson(user), email: user.email, connections: user.connections.map(String) };
 }

@@ -4,6 +4,7 @@ import { createToken, requireToken, revokeToken } from './tokens.js';
 import { createUser, findById, findByPassword, toMe, updateUser } from './users.js';
 import { checkChanges } from './profile.js';
 import { forgetPerson, getPerson, searchPeople } from './people.js';
+import { connect, disconnect } from './connections.js';
 
 // Builds the HTTP app. server.js starts it with the real connections, and the tests pass in stand-ins.
 export function createApp({ db, redis, jwtSecret }) {
@@ -69,6 +70,18 @@ export function createApp({ db, redis, jwtSecret }) {
 
     res.json(person);
   })
+    // Both routes change me and the person in the address.
+  const changeConnection = (change) => async (req, res) => {
+    const [me, other] = [req.token.sub, req.params.id];
+    if (me === other) return res.status(400).json({ error: "You can't connect with yourself" });
+    if (!(await findById(db, other))) return res.status(404).json({ error: 'This person does not exist' });
+
+    await change(db, redis, me, other);
+    res.sendStatus(204);
+  };
+
+  app.post('/api/users/:id/connect', changeConnection(connect));
+  app.delete('/api/users/:id/connect', changeConnection(disconnect));
 
   // Express sends every error here. The details go to our logs, never to the person.
   app.use((err, req, res, next) => {

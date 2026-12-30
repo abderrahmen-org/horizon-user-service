@@ -6,6 +6,12 @@ export function fakeRedis() {
     async set(key, value, options) {
       keys.set(key, { value, options });
     },
+    async get(key) {
+      return keys.get(key)?.value ?? null;
+    },
+    async del(key) {
+      keys.delete(key);
+    },
     async exists(key) {
       return keys.has(key) ? 1 : 0;
     },

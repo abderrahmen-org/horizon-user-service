@@ -3,6 +3,7 @@ import { checkSignUp } from './sign-up.js';
 import { createToken, requireToken, revokeToken } from './tokens.js';
 import { createUser, findById, findByPassword, toMe, updateUser } from './users.js';
 import { checkChanges } from './profile.js';
+import { forgetPerson, getPerson } from './people.js';
 
 // Builds the HTTP app. server.js starts it with the real connections, and the tests pass in stand-ins.
 export function createApp({ db, redis, jwtSecret }) {
@@ -52,8 +53,18 @@ export function createApp({ db, redis, jwtSecret }) {
     const { error, changes } = checkChanges(req.token.role, req.body);
     if (error) return res.status(400).json({ error });
 
-    sendMe(res, await updateUser(db, req.token.sub, changes));
+    const user = await updateUser(db, req.token.sub, changes);
+    await forgetPerson(redis, req.token.sub);
+    sendMe(res, user);
   });
+
+  //Keep this below the other /api/users routes 
+  app.get('/api/users/:id', async (req, res) => {
+    const person = await getPerson(db, redis, req.params.id);
+    if (!person) return res.status(404).json({ error: 'This person does not exist' });
+
+    res.json(person);
+  })
 
   // Express sends every error here. The details go to our logs, never to the person.
   app.use((err, req, res, next) => {

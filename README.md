@@ -2,7 +2,7 @@
 
 Accounts, profiles, search and connections for Horizon, our university social network.
 
-This is the starting point: the service runs and answers `/health`. We build the rest card by card on [our board](https://github.com/orgs/abderrahmen-org/projects/1).
+People can sign up, sign in and out, change their profile, find each other by name and connect. We build the rest card by card on [our board](https://github.com/orgs/abderrahmen-org/projects/1).
 
 ## Run it
 

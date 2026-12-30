@@ -22,6 +22,17 @@ export function fakeDb() {
     async findOne(filter) {
       return find(filter) ?? null;
     },
+    // Understands only the search by name: { name: { $regex, $options }, _id: { $ne } }.
+    find({ name, _id }) {
+      const pattern = new RegExp(name.$regex, name.$options);
+      let found = users.filter((user) => pattern.test(user.name) && String(user._id) !== String(_id.$ne));
+      const cursor = {
+        sort: () => { found.sort((a, b) => (a.name < b.name ? -1 : 1)); return cursor; },
+        limit: (count) => { found = found.slice(0, count); return cursor; },
+        toArray: async () => found,
+      };
+      return cursor;
+    },
     async findOneAndUpdate(filter, { $set }) {
       const user = find(filter);
       return user ? Object.assign(user, $set) : null;

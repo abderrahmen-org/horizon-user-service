@@ -33,6 +33,13 @@ export function fakeDb() {
       };
       return cursor;
     },
+    // Understands only adding to a list and taking out of it.
+    async updateOne(filter, { $addToSet, $pull }) {
+      const user = find(filter);
+      const { connections: id } = $addToSet ?? $pull;
+      const others = user.connections.filter((other) => String(other) !== String(id));
+      user.connections = $addToSet ? [...others, id] : others;
+    },
     async findOneAndUpdate(filter, { $set }) {
       const user = find(filter);
       return user ? Object.assign(user, $set) : null;

@@ -5,12 +5,13 @@ import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { createApp } from '../src/app.js';
 import { createToken, requireToken } from '../src/tokens.js';
+import { fakeRedis } from './fake-redis.js';
 
 const lina = { _id: 'id-1', name: 'Lina Haddad', role: 'student' };
 
 // A small app with one protected route, which answers with the token it received.
 const app = express();
-app.get('/protected', requireToken('test'), (req, res) => res.json(req.token));
+app.get('/protected', requireToken('test', fakeRedis()), (req, res) => res.json(req.token));
 
 async function assertRefused(authorization) {
   const req = request(app).get('/protected');

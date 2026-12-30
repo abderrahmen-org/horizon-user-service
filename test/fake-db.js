@@ -1,3 +1,5 @@
+import { ObjectId } from 'mongodb';
+
 export const lina = {
   email: 'lina@horizon.tn',
   password: 'password',
@@ -9,17 +11,20 @@ export const lina = {
 // Stands in for MongoDB: keeps the people in a list, and refuses a second one with the same email.
 export function fakeDb() {
   const users = [];
+  const find = (filter) => users.find((user) => Object.keys(filter).every((key) => String(user[key]) === String(filter[key])));
   const collection = {
     async insertOne(user) {
-      if (users.some((other) => other.email === user.email)) {
-        throw Object.assign(new Error('duplicate key'), { code: 11000 });
-      }
-      const insertedId = `id-${users.length + 1}`;
+      if (find({ email: user.email })) throw Object.assign(new Error('duplicate key'), { code: 11000 });
+      const insertedId = new ObjectId();
       users.push({ ...user, _id: insertedId });
       return { insertedId };
     },
-    async findOne({ email }) {
-      return users.find((user) => user.email === email) ?? null;
+    async findOne(filter) {
+      return find(filter) ?? null;
+    },
+    async findOneAndUpdate(filter, { $set }) {
+      const user = find(filter);
+      return user ? Object.assign(user, $set) : null;
     },
   };
   return { users, collection: () => collection };

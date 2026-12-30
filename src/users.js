@@ -1,4 +1,5 @@
 import bcrypt from 'bcrypt';
+import { ObjectId } from 'mongodb'
 import { ROLE_FIELDS } from './sign-up.js';
 
 // MongoDB itself refuses a second person with the same email, even when both sign-up at the same moment. 
@@ -34,6 +35,16 @@ export async function findByPassword(db, { email, password } = {}) {
   const user = await db.collection('users').findOne({ email: email.trim().toLowerCase() });
   const matches = await bcrypt.compare(password, user ? user.passwordHash : await nobodyHash);
   return user && matches ? user : null;
+}
+
+// Finds a person by id. Answers null when there is nobody.
+export function findById(db, id) {
+  return db.collection('users').findOne({ _id: new ObjectId(id) });
+}
+
+// Saves the changes, and answers with the person as they are now.
+export function updateUser(db, id, changes) {
+  return db.collection('users').findOneAndUpdate({ _id: new ObjectId(id) }, { $set: changes }, { returnDocument: 'after' });
 }
 
 // My own profile, as API.md describes it. It names every field, so the password hash can't slip it 

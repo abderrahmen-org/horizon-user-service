@@ -1,13 +1,13 @@
 // Each role has one field of its own.
 export const ROLE_FIELDS = { student: 'major', staff: 'adminRole', teacher: 'speciality' };
-const LABELS = { major: 'Major', adminRole: 'Role in the administration', speciality: 'Speciality' };
+export const LABELS = { major: 'Major', adminRole: 'Role in the administration', speciality: 'Speciality' };
 
 // Something, then @, then something with a dot in it, and no spaces.
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // Anything that isn't text counts as empty.
 const clean = (value) => (typeof value === 'string' ? value.trim() : '');
-const hasLength = (text, min, max) => text.length >= min && text.length <= max;
+export const hasLength = (text, min, max) => text.length >= min && text.length <= max;
 
 // Checks what someone sent to sign up. Answers { error } for the first wrong value,
 // or { person } with only the fields we know, ready to save.
